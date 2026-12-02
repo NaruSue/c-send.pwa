@@ -9,6 +9,9 @@ const NekoUnlocks=(()=>{
  async function refresh(){const request=++serial;let id=null,records={};try{id=await NekoDiagnostics.user();if(id)records=JSON.parse(localStorage.getItem('csend-neko-best-v1:'+encodeURIComponent(String(id)))||'{}')||{}}catch{}
   if(request!==serial)return state;
   const before=owner===id?state:{boss:false,twins:false,ending:false};owner=id;state=evaluate(records);
+  if(normal.filter(cat=>Number(records[cat]?.ms)>=300000).length>=3)NekoAudio.warmTrack('boss');
+  if([...normal,'boss'].filter(cat=>Number(records[cat]?.ms)>=600000).length>=4)NekoAudio.warmTrack('twins');
+  if(state.twins&&Number(records.twins?.ms)>=480000)NekoAudio.warmCelebration();
   picker.replaceChildren();for(const id of available()){const option=document.createElement('option');option.value=id;option.textContent=cats.find(c=>c.id===id).name;picker.append(option)}picker.value=cat?.id||'mugi';picker.hidden=!state.boss;song.hidden=!state.ending;
   const unlocked=['boss','twins','ending'].filter(k=>state[k]&&!before[k]);if(unlocked.length){note.textContent=unlocked.map(k=>({boss:'ボス猫があらわれた！',twins:'双子猫があらわれた！',ending:'全員から、おめでとう！'})[k]).join(' ');note.hidden=false}else if(!id)note.hidden=true;
   if(!state.ending)NekoAudio.stopCelebration?.();return state;

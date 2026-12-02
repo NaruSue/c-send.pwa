@@ -1,60 +1,35 @@
 importScripts("version.js");
 
 const BASE_PATH = new URL(self.registration.scope).pathname;
+const NEKO_PART_VERSIONS = {
+  core: "0.1.85",
+  mugiAudio: "0.1.84",
+  kuroAudio: "0.1.84",
+  komaAudio: "0.1.84",
+  yukiAudio: "0.1.84",
+  bossAudio: "0.1.84",
+  twinsAudio: "0.1.84",
+  endingAudio: "0.1.84"
+};
+const NEKO_PARTS = Object.entries(NEKO_PART_VERSIONS).map(([part, version]) => "csend-neko-" + part + "-" + version);
+function nekoPart(url) {
+  const path = url.pathname.slice(BASE_PATH.length);
+  const audio = path.match(/^easter-egg\/cat-game\/neko-audio\/([^/]+)\.mp3$/);
+  if (!audio) return ["core", NEKO_PART_VERSIONS.core];
+  const ordinaryCat = audio[1].match(/^(mugi|kuro|koma|yuki)-/);
+  if (ordinaryCat) return [ordinaryCat[1] + "Audio", NEKO_PART_VERSIONS[ordinaryCat[1] + "Audio"]];
+  if (/^boss-/.test(audio[1])) return ["bossAudio", NEKO_PART_VERSIONS.bossAudio];
+  if (/^twins-/.test(audio[1])) return ["twinsAudio", NEKO_PART_VERSIONS.twinsAudio];
+  if (audio[1] === "celebration") return ["endingAudio", NEKO_PART_VERSIONS.endingAudio];
+  return ["core", NEKO_PART_VERSIONS.core];
+}
 const CACHE_NAME = `csend-web-shell-${self.CSEND_WEB_VERSION}`;
 const SHELL = [
   "./custom-api.js?v=0.1.87",
   "./desktop-bridge.js?v=0.2.1",
-  "./easter-egg/cat-game/neko-audio/mugi-hiss.mp3?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/kuro-hiss.mp3?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/koma-hiss.mp3?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/yuki-hiss.mp3?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/boss-hiss.mp3?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/twins-hiss.mp3?v=0.1.84",
   "./",
   "./index.html",
-  "./easter-egg/neko-egg.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-punch.html?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-difficulty.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-records.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-unlocks.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/boss-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/twins-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/celebration.mp3",
-  "./easter-egg/cat-game/neko-diagnostics.js?v=0.1.84",
-  "./easter-egg/cat-game/neko-audio/koma-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-countdown.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-ending.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-failure.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-success.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-voice-1.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-voice-2.mp3",
-  "./easter-egg/cat-game/neko-audio/koma-voice-3.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-countdown.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-ending.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-failure.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-success.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-voice-1.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-voice-2.mp3",
-  "./easter-egg/cat-game/neko-audio/kuro-voice-3.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-countdown.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-ending.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-failure.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-success.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-voice-1.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-voice-2.mp3",
-  "./easter-egg/cat-game/neko-audio/mugi-voice-3.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-bgm.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-countdown.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-ending.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-failure.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-success.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-voice-1.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-voice-2.mp3",
-  "./easter-egg/cat-game/neko-audio/yuki-voice-3.mp3",
+  "./easter-egg/neko-egg.js?v=0.1.85",
   "./manifest.webmanifest?v=0.1.57",
   "./icon.svg?v=0.1.57",
   "./icon-192-v0.1.57.png",
@@ -90,6 +65,7 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(key => key.startsWith("csend-web-shell-") && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith("csend-neko-") && !NEKO_PARTS.includes(key)).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -99,6 +75,40 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE_PATH)) return;
+  // Game files are downloaded only when requested and retained per component version.
+  if (url.pathname.startsWith(BASE_PATH + "easter-egg/cat-game/")) {
+    // Cache API cannot safely serve byte ranges from a cached full response.
+    if (request.headers.has("range")) {
+      event.respondWith(fetch(request));
+      return;
+    }
+    const [part, version] = nekoPart(url);
+    const gameCacheName = "csend-neko-" + part + "-" + version;
+    const cacheUrl = new URL(request.url);
+    cacheUrl.searchParams.set("__neko_v", version);
+    const cacheRequest = new Request(cacheUrl.href, { method: "GET", headers: request.headers });
+    let resolveForCache;
+    const cacheWrite = new Promise(resolve => { resolveForCache = resolve; }).then(async response => {
+      if (!response || !response.ok || response.type !== "basic" || request.headers.has("range")) return;
+      const cache = await caches.open(gameCacheName);
+      await cache.put(cacheRequest, response);
+    }).catch(() => {});
+    event.waitUntil(cacheWrite);
+    event.respondWith((async () => {
+      const cache = await caches.open(gameCacheName);
+      const cached = await cache.match(cacheRequest);
+      if (cached) { resolveForCache(null); return cached; }
+      try {
+        const response = await fetch(cacheRequest);
+        resolveForCache(response.clone());
+        return response;
+      } catch (error) {
+        resolveForCache(null);
+        throw error;
+      }
+    })());
+    return;
+  }
   // Version probes and the worker script must always reach the origin.
   if (url.pathname === BASE_PATH + "service-worker.js" || (url.pathname === BASE_PATH + "version.js" && url.searchParams.has("check"))) return;
   if (url.pathname === BASE_PATH + "version.js") {
