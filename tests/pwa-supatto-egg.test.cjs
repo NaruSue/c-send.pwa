@@ -1,0 +1,124 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const prefix = '/test-pwa/';
+const gameFolder = prefix + 'easter-egg/supatto-cut/';
+const catFolder = prefix + 'easter-egg/cat-game/';
+const gameAssets = new Set(['index.html', 'style.css', 'materials.js', 'catalog.js', 'music.js', 'audio.js', 'sharing.js', 'game.js']);
+const mimeTypes = {
+  '.html': 'text/html; charset=UTF-8', '.js': 'application/javascript; charset=UTF-8',
+  '.css': 'text/css; charset=UTF-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg',
+};
+
+async function main() {
+  const requests = [];
+  const server = http.createServer(async (request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    try {
+      if (!url.pathname.startsWith(prefix)) throw Error('outside test scope');
+      const relative = decodeURIComponent(url.pathname.slice(prefix.length)) || 'index.html';
+      const file = path.resolve(root, relative);
+      if (!file.startsWith(root + path.sep)) throw Error('outside test root');
+      requests.push(url.pathname);
+      const data = await fs.readFile(file);
+      response.writeHead(200, { 'Content-Type': mimeTypes[path.extname(file)] || 'application/octet-stream' });
+      response.end(data);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + prefix;
+    browser = await chromium.launch({ args: ['--mute-audio'] });
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    await context.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    assert.equal(await page.evaluate(async () => (await caches.keys()).some(key => key.startsWith('csend-supatto-'))), false);
+    assert.deepEqual(requests.filter(url => url.startsWith(gameFolder) || url.startsWith(catFolder)), []);
+    const logo = page.locator('#nekoTitle');
+    for (let i = 0; i < 4; i++) await logo.click();
+    assert.equal(await page.locator('#supattoGameLayer').count(), 0);
+    await page.waitForTimeout(1900);
+    await logo.click();
+    assert.equal(await page.locator('#supattoGameLayer').count(), 0);
+    for (let i = 0; i < 4; i++) await logo.click();
+    const game = page.frameLocator('#supattoGameLayer iframe');
+    await game.locator('#start').waitFor({ state: 'visible' });
+    assert.deepEqual(new Set(requests.filter(url => url.startsWith(gameFolder)).map(url => url.slice(gameFolder.length))), gameAssets);
+    assert.deepEqual(requests.filter(url => url.startsWith(catFolder)), []);
+    assert.equal(await game.locator('#share').isVisible(), false);
+    await game.locator('#start').click();
+    const frame = page.frames().find(frame => frame.url().includes(gameFolder));
+    await frame.evaluate(() => grade({ rate: 100, exactRate: 100, correct: true, timeout: false }));
+    assert.equal(await game.locator('#share').isVisible(), false);
+
+    await frame.evaluate(() => {
+      state.run.scores = Array.from({ length: 50 }, () => ({ rate: 100, exactRate: 100, correct: true }));
+      beginQuestion();
+      grade({ rate: 100, exactRate: 100, correct: true, timeout: false });
+    });
+    assert.equal(await game.locator('#share').isVisible(), false);
+    await frame.evaluate(() => {
+      state.run.scores = Array.from({ length: 100 }, () => ({ rate: 100, exactRate: 100, correct: true }));
+      beginQuestion();
+      cut({ x: 370, y: 5 }, { x: 370, y: 439 });
+      if (state.run.phase === 'active') grade({ rate: 90, exactRate: 90, correct: true, timeout: false });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: data => data.files.length === 1 });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: data => { window.sharedResult = data; return Promise.resolve(); } });
+    });
+    await game.locator('#share').waitFor({ state: 'visible' });
+    await game.locator('#share').click();
+    const shared = await frame.evaluate(async () => {
+      const { files, text } = window.sharedResult;
+      const bytes = [...new Uint8Array((await files[0].arrayBuffer()).slice(0, 8))];
+      const image = await createImageBitmap(files[0]);
+      return { bytes, text, mime: files[0].type, dimensions: [image.width, image.height] };
+    });
+    assert.deepEqual(shared.bytes, [137, 80, 78, 71, 13, 10, 26, 10]);
+    assert.equal(shared.mime, 'image/png');
+    assert.deepEqual(shared.dimensions, [900, 700]);
+    assert.match(shared.text, /上級/);
+
+    await frame.evaluate(() => {
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+    });
+    const download = page.waitForEvent('download');
+    await game.locator('#share').click();
+    assert.equal((await download).suggestedFilename(), 'supatto-result.png');
+    await game.locator('#next').click();
+    assert.equal(await game.locator('#share').isVisible(), false);
+    await game.locator('#board').press('Escape');
+    await page.locator('#supattoGameLayer').waitFor({ state: 'detached' });
+    assert.equal(await logo.evaluate(el => document.activeElement === el), true);
+
+    await logo.hover();
+    await page.mouse.down();
+    await page.locator('#nekoGameLayer iframe').waitFor({ timeout: 8000 });
+    await page.mouse.up();
+    assert.equal(await page.locator('#supattoGameLayer').count(), 0);
+    await page.locator('#nekoGameLayer button').click();
+
+    const touch = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    await touch.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    const phone = await touch.newPage();
+    await phone.goto(base);
+    for (let i = 0; i < 5; i++) await phone.locator('#nekoTitle').tap();
+    await phone.frameLocator('#supattoGameLayer iframe').locator('#start').waitFor({ state: 'visible' });
+    console.log('Supatto: lazy load with Service Worker, click/tap, cat long press, upper PNG share/download, and close verified.');
+  } finally {
+    if (browser) await browser.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#162d27">
+  <title>スパッとカット！</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="materials.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="music.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="sharing.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a href="index.html" class="brand"><span class="brand-mark" aria-hidden="true">╱</span> スパッとカット！</a>
+      <div class="top-controls">
+        <div class="audio-controls" aria-label="音量設定">
+          <button id="effects-toggle" type="button" aria-label="効果音" aria-pressed="true">SE</button>
+          <button id="music-toggle" type="button" aria-label="BGM" aria-pressed="true">BGM</button>
+        </div>
+        <div class="top-stat" id="total">全150問</div>
+      </div>
+    </header>
+    <main class="layout">
+      <section class="arena" aria-labelledby="prompt">
+        <div class="arena-head">
+          <div class="round-line"><span id="round"></span><span id="progress" aria-hidden="true"></span></div>
+          <div class="prompt-line">
+            <div><p id="material"></p><h1 id="prompt"></h1></div>
+            <span class="timer" id="timer" aria-label="残り時間" hidden><span id="clock">20</span><small>秒</small></span>
+          </div>
+        </div>
+        <div class="stage">
+          <canvas id="board" aria-label="切断エリア。マウスや指でドラッグして切ります。"></canvas>
+          <div id="pieces" class="piece-values" aria-hidden="true"></div>
+          <div id="start-panel" class="start-panel" hidden>
+            <button id="start" type="button" class="primary">チャレンジを始める <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <div class="arena-foot">
+          <p id="feedback" role="status" aria-live="polite"></p>
+          <div class="actions">
+            <button id="undo" type="button" class="quiet" hidden>切り直す</button>
+            <button id="share" type="button" class="quiet" hidden>画像を共有</button>
+            <button id="next" type="button" class="primary" hidden>次のお題 →</button>
+          </div>
+        </div>
+        <p id="share-status" role="status"></p>
+      </section>
+      <aside class="catalog" aria-labelledby="catalog-heading">
+        <div class="catalog-head"><h2 id="catalog-heading">チャレンジの進み具合</h2></div>
+        <div id="levels" class="level-list"></div>
+        <dl class="side-stats">
+          <div><dt>正解</dt><dd id="correct"></dd></div>
+          <div><dt>ミス</dt><dd id="misses"></dd></div>
+        </dl>
+        <p class="side-rule">１問20秒。全ピースのずれが３ポイント未満なら正解。70％未満か時間切れでミス。３ミスで終了。全ピースのずれが0.5ポイント以内ならミスを１つ回復。</p>
+      </aside>
+    </main>
+    <details class="history-panel">
+      <summary>この端末の記録</summary>
+      <p id="history-empty">チャレンジ終了後に記録が残ります。</p>
+      <table id="history-table" hidden>
+        <caption class="sr-only">最近のチャレンジ10件</caption>
+        <thead><tr><th scope="col">日時</th><th scope="col">平均精度</th><th scope="col">クリア数</th><th scope="col">平均秒数</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </details>
+  </div>
+</body>
+</html>
