@@ -207,9 +207,10 @@ function installQuestion() {
       run.orientations[key] = angle;
     }
     run.angle = angle;
+    run.bend = state.item.bend ?? null;
     saveRun();
   }
-  state.material = run.phase === 'ready' ? null : makeMaterial(state.item, run.angle, irregular);
+  state.material = run.phase === 'ready' ? null : makeMaterial(state.item, run.angle, irregular, run.bend ?? null);
   resetCut();
   ui.material.textContent = run.phase === 'ready' ? '' : state.item.name;
   ui.prompt.textContent = run.phase === 'ready' ? '初級からスタート' : state.count + '等分にしよう';
@@ -242,9 +243,9 @@ function resetCut() {
   state.rays = [];
   state.junction = null;
   if (state.material) {
-    const { mask, art, stretchX } = state.material;
-    const half = 230 * stretchX;
-    state.pieces = [{ mask, art, x: 0, y: 0, length: [-half, half] }];
+    const { mask, art, centerline } = state.material;
+    const length = centerline ? [0, centerline.at(-1).length] : null;
+    state.pieces = [{ mask, art, x: 0, y: 0, length }];
   } else {
     state.pieces = [];
   }
@@ -305,7 +306,8 @@ function updateCutHint(message) {
   }
   const hint = state.pieces.length > 1
     ? 'あと' + remaining + '回。ピースをひとつ切ろう。'
-    : supportsRadialCut() ? '切れ目をつないで３本。または端から端へ２回。' : '指かマウスで、端から端までドラッグ。';
+    : state.run.bend ? '曲がりに沿った長さをそろえよう。'
+      : supportsRadialCut() ? '切れ目をつないで３本。または端から端へ２回。' : '指かマウスで、端から端までドラッグ。';
   ui.feedback.textContent = message || hint;
 }
 
@@ -392,16 +394,39 @@ function connected(mask) {
 }
 
 function measureLength(piece, line) {
-  const { start, dx, dy } = line;
-  const { angle } = state.material;
-  const sensitivity = dx * Math.sin(angle) - dy * Math.cos(angle);
-  if (Math.abs(sensitivity) < 1e-6) return null;
-  const distance = dx * (CENTER_Y + piece.y - start.y) - dy * (CENTER_X + piece.x - start.x);
-  const position = -distance / sensitivity;
+  const { start, dx, dy, distance } = line;
   const [min, max] = piece.length;
-  if (position <= min + 1 || position >= max - 1) return null;
-  return sensitivity > 0 ? [[min, position], [position, max]] : [[position, max], [min, position]];
+  const points = state.material.centerline;
+  let cutPoint = null;
+  function offset(point) {
+    return {
+      x: point.x + piece.x - start.x,
+      y: point.y + piece.y - start.y,
+    };
+  }
+  for (let index = 1; index < points.length; index++) {
+    const before = points[index - 1];
+    const after = points[index];
+    if (after.length <= min || before.length >= max) continue;
+    const a = offset(before);
+    const b = offset(after);
+    const aSide = dx * a.y - dy * a.x;
+    const bSide = dx * b.y - dy * b.x;
+    if ((aSide < 0) === (bSide < 0)) continue;
+    const fraction = -aSide / (bSide - aSide);
+    const position = before.length + fraction * (after.length - before.length);
+    if (position <= min + 1 || position >= max - 1) continue;
+    const along = dx * (a.x + fraction * (b.x - a.x)) + dy * (a.y + fraction * (b.y - a.y));
+    if (along < 0 || along > distance) continue;
+    if (cutPoint) return null;
+    cutPoint = { position, forward: aSide < 0 };
+  }
+  if (!cutPoint) return null;
+  const first = [min, cutPoint.position];
+  const last = [cutPoint.position, max];
+  return cutPoint.forward ? [first, last] : [last, first];
 }
+
 
 function newPiece(source, mask, sign, line, length, gap = 5) {
   const art = surface();

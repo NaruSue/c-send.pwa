@@ -23,7 +23,7 @@ function nekoPart(url) {
   if (audio[1] === "celebration") return ["endingAudio", NEKO_PART_VERSIONS.endingAudio];
   return ["core", NEKO_PART_VERSIONS.core];
 }
-const SUPATTO_CACHE = "csend-supatto-1";
+const SUPATTO_CACHE = "csend-supatto-2";
 const CACHE_NAME = `csend-web-shell-${self.CSEND_WEB_VERSION}`;
 const SHELL = [
   "./custom-api.js?v=0.1.87",
@@ -31,7 +31,7 @@ const SHELL = [
   "./",
   "./index.html",
   "./easter-egg/neko-egg.js?v=0.1.85",
-  "./easter-egg/supatto-egg.js?v=1",
+  "./easter-egg/supatto-egg.js?v=2",
   "./manifest.webmanifest?v=0.1.57",
   "./icon.svg?v=0.1.57",
   "./icon-192-v0.1.57.png",

@@ -71,6 +71,20 @@ const catalogSounds = [
   ],
 ].map(tier => tier.map(family => family.split(' ')));
 
+// [bow, wave] offsets for the materials that bend or are supplied with a curve.
+const catalogBends = [
+  { 0: [26, 0], 2: [-33, 0], 5: [21, 17], 7: [0, -24], 8: [-32, 13] },
+  { 0: [-22, 0], 2: [24, 0], 4: [0, 18], 5: [-18, 0], 9: [43, 0] },
+  { 0: [0, 48], 1: [-37, 0], 2: [25, 28], 3: [38, 0], 4: [-25, -34], 5: [0, -39], 6: [-51, 16], 7: [45, 0], 8: [0, 36], 9: [-21, 33] },
+  { 0: [-32, 0], 1: [0, 24], 2: [24, 0], 3: [0, -34], 4: [36, 23], 5: [-38, -21], 6: [0, 48], 7: [-30, 0], 8: [0, 30], 9: [42, -16] },
+  { 0: [43, 18], 1: [0, 32], 2: [-35, 0], 3: [-22, 22], 4: [54, 0], 5: [0, -36], 6: [-43, 0], 7: [28, 0], 8: [0, -32], 9: [-35, -12] },
+  { 2: [22, 0], 3: [0, -19], 4: [-37, 0], 5: [30, -26], 7: [24, 0] },
+  { 3: [-23, 11], 4: [39, 0], 5: [0, -27], 6: [22, 18], 7: [-45, 0], 8: [0, 31] },
+  { 0: [-35, 0], 3: [27, 20], 8: [0, -28] },
+  { 2: [0, 45], 3: [-33, 0], 4: [24, -28], 5: [20, 0], 7: [-16, 0], 9: [-24, 19] },
+];
+
+
 function catalogTone(base, shift) {
   const values = base.slice(1).match(/../g).map(channel => parseInt(channel, 16));
   return '#' + values.map((value, index) => Math.max(0, Math.min(255, value + shift[index]))
@@ -91,6 +105,7 @@ for (const [tier, families] of catalogFamilies.entries()) {
         skew: tier === 2 ? (index % 5 - 2) * .085 : 0,
       };
       if (tier === 0) {
+        item.bend = catalogBends[familyIndex][index] ?? null;
         item.thickness = Math.max(7, form + (index % 5 - 2) * (form < 18 ? 2 : 5));
       } else {
         item.shape = form;

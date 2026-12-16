@@ -57,10 +57,55 @@ async function main() {
     assert.deepEqual(new Set(requests.filter(url => url.startsWith(gameFolder)).map(url => url.slice(gameFolder.length))), gameAssets);
     assert.deepEqual(requests.filter(url => url.startsWith(catFolder)), []);
     assert.equal(await game.locator('#share').isVisible(), false);
+    const frames = page.frames();
+    const frame = frames.find(frame => frame.url().includes(gameFolder));
+    await frame.evaluate(() => {
+      const copper = levels[0].items.findIndex(item => item.name === '銅線');
+      const swapped = state.run.decks[0].indexOf(copper);
+      if (swapped >= 0) state.run.decks[0][swapped] = state.run.decks[0][0];
+      state.run.decks[0][0] = copper;
+    });
     await game.locator('#start').click();
-    const frame = page.frames().find(frame => frame.url().includes(gameFolder));
-    await frame.evaluate(() => grade({ rate: 100, exactRate: 100, correct: true, timeout: false }));
+    const center = await frame.evaluate(() => {
+      const { centerline } = state.material;
+      const target = centerline.at(-1).length / 2;
+      const index = centerline.findIndex(point => point.length >= target);
+      const first = centerline[index - 1];
+      const next = centerline[index];
+      const part = (target - first.length) / (next.length - first.length);
+      return {
+        x: first.x + part * (next.x - first.x),
+        y: first.y + part * (next.y - first.y),
+        length: target * 2,
+        extent: [Math.min(...centerline.map(point => point.y)), Math.max(...centerline.map(point => point.y))],
+        samples: centerline.length,
+      };
+    });
+    assert(center.samples > 2 && center.length > 470 && center.extent[1] - center.extent[0] > 30);
+    const bounds = await game.locator('#board').boundingBox();
+    const x = bounds.x + center.x * bounds.width / 740;
+    await page.mouse.move(x, bounds.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(x, bounds.y + bounds.height - 12);
+    await page.mouse.up();
+    assert.equal(await frame.evaluate(() => state.run.scores.at(-1)?.correct), true);
+    assert.equal(await frame.evaluate(() => state.run.scores.at(-1)?.nearPerfect), true);
     assert.equal(await game.locator('#share').isVisible(), false);
+
+    const legacy = await frame.evaluate(() => {
+      const originalBend = state.run.bend;
+      delete state.run.bend;
+      try {
+        resetCut();
+        const previous = makeMaterial(state.item, state.run.angle, false, state.run.bend ?? null);
+        return { shape: previous.centerline.length, length: previous.centerline.at(-1).length };
+      } finally {
+        state.run.bend = originalBend;
+      }
+    });
+    assert.equal(legacy.shape, 2);
+    assert(Math.abs(legacy.length - 460) < 1e-6);
+
 
     await frame.evaluate(() => {
       state.run.scores = Array.from({ length: 50 }, () => ({ rate: 100, exactRate: 100, correct: true }));

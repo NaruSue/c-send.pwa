@@ -7,11 +7,11 @@ const FULL_TURN = Math.PI * 2;
 const levels = [
   { name: '初級', hint: '長さをそろえる', items: [
     { name: '木材', kind: 'wood', color: '#b36b36', thickness: 75 },
-    { name: '糸', kind: 'thread', color: '#aa355d', thickness: 9 },
+    { name: '糸', kind: 'thread', color: '#aa355d', thickness: 9, bend: [0, 41] },
     { name: '鉄の棒', kind: 'steel', color: '#596b83', thickness: 31 },
-    { name: '竹', kind: 'bamboo', color: '#679145', thickness: 62 },
-    { name: 'リボン', kind: 'ribbon', color: '#6058b1', thickness: 58 },
-    { name: '銅線', kind: 'copper', color: '#b66737', thickness: 15 },
+    { name: '竹', kind: 'bamboo', color: '#679145', thickness: 62, bend: [-37, 0] },
+    { name: 'リボン', kind: 'ribbon', color: '#6058b1', thickness: 58, bend: [0, 34] },
+    { name: '銅線', kind: 'copper', color: '#b66737', thickness: 15, bend: [28, 25] },
     { name: '角材チョーク', kind: 'chalk', color: '#47879a', thickness: 47 },
     { name: 'プラスチックの棒', kind: 'plastic', color: '#d38e2f', thickness: 42 },
     { name: '消しゴムの棒', kind: 'eraser', color: '#a55586', thickness: 48 },
@@ -54,7 +54,37 @@ function surface() {
   return Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
 }
 
-function outline(item, fillHole = false) {
+function barY(x, bend) {
+  if (!bend) return 0;
+  const t = x / 230;
+  return bend[0] * (1 - t * t) + bend[1] * Math.sin(Math.PI * t);
+}
+
+function barCurve(bend) {
+  const segments = bend ? 128 : 1;
+  return Array.from({ length: segments + 1 }, (_, index) => {
+    const x = -230 + 460 * index / segments;
+    return { x, y: barY(x, bend) };
+  });
+}
+
+function transformedCenterline(curve, angle, scale, stretchX, stretchY) {
+  const points = [];
+  let length = 0;
+  for (const point of curve) {
+    const x = point.x * stretchX * scale;
+    const y = point.y * stretchY * scale;
+    const worldX = CENTER_X + x * Math.cos(angle) - y * Math.sin(angle);
+    const worldY = CENTER_Y + x * Math.sin(angle) + y * Math.cos(angle);
+    const previous = points.at(-1);
+    if (previous) length += Math.hypot(worldX - previous.x, worldY - previous.y);
+    points.push({ x: worldX, y: worldY, length });
+  }
+  return points;
+}
+
+
+function outline(item, fillHole = false, curve = null) {
   const path = new Path2D();
   if (item.shape === 'coil') {
     const steps = 400;
@@ -132,8 +162,14 @@ function outline(item, fillHole = false) {
     }
     return path;
   }
-  if (item.thickness) {
-    path.rect(-230, -item.thickness / 2, 460, item.thickness);
+  if (curve) {
+    const half = item.thickness / 2;
+    path.moveTo(curve[0].x, curve[0].y - half);
+    for (const point of curve.slice(1)) path.lineTo(point.x, point.y - half);
+    for (let index = curve.length - 1; index >= 0; index--) {
+      path.lineTo(curve[index].x, curve[index].y + half);
+    }
+    path.closePath();
     return path;
   }
   if (item.shape === 'ellipse') {
@@ -320,6 +356,28 @@ function drawBar(ctx, item, random) {
     scatter(ctx, random, 1100, ['#ffffff32', '#3f233225'], 1.8);
   }
 }
+
+function drawCurvedBar(ctx, item, random, bend) {
+  const flat = document.createElement('canvas');
+  flat.width = 460;
+  flat.height = Math.ceil(item.thickness) + 4;
+  const source = flat.getContext('2d');
+  source.translate(230, flat.height / 2);
+  drawBar(source, item, random);
+
+  const curved = document.createElement('canvas');
+  curved.width = flat.width;
+  curved.height = flat.height + 2 * Math.ceil(Math.abs(bend[0]) + Math.abs(bend[1]));
+  const texture = curved.getContext('2d');
+  for (let column = 0; column < flat.width; column++) {
+    const y = (curved.height - flat.height) / 2 + barY(column + .5 - 230, bend);
+    texture.drawImage(flat, column, 0, 1, flat.height, column, y, 1, flat.height);
+  }
+  ctx.fillStyle = item.color;
+  ctx.fillRect(-230, -curved.height / 2, 460, curved.height);
+  ctx.drawImage(curved, -230, -curved.height / 2);
+}
+
 
 function drawFood(ctx, item, random) {
   const palettes = {
@@ -557,10 +615,11 @@ function fitRotatedOutline(path, angle, stretchX, stretchY, skew) {
 }
 
 
-function makeMaterial(item, angle, fit = false) {
+function makeMaterial(item, angle, fit = false, bend = item.bend ?? null) {
   const art = surface();
   const ctx = art.getContext('2d', { willReadFrequently: true });
-  const path = outline(item);
+  const curve = item.thickness ? barCurve(bend) : null;
+  const path = outline(item, false, curve);
   const { stretchX = 1, stretchY = 1, skew = 0 } = item;
   const scale = fit ? fitRotatedOutline(path, angle, stretchX, stretchY, skew) : 1;
   const random = randomSource([...(item.id || item.kind)].reduce((seed, char) => Math.imul(seed, 31) + char.charCodeAt(0), 29));
@@ -570,7 +629,8 @@ function makeMaterial(item, angle, fit = false) {
   ctx.transform(stretchX, 0, skew, stretchY, 0, 0);
   ctx.save();
   ctx.clip(path, 'evenodd');
-  if (item.thickness) drawBar(ctx, item, random);
+  if (curve && bend) drawCurvedBar(ctx, item, random, bend);
+  else if (curve) drawBar(ctx, item, random);
   else drawFood(ctx, item, random);
   if (item.id) {
     ctx.save();
@@ -590,5 +650,6 @@ function makeMaterial(item, angle, fit = false) {
   for (let index = 0; index < pixels.length; index++) {
     if (rgba.data[index * 4 + 3] >= 90) mask.push(index);
   }
-  return { art, pixels, mask, angle, scale, stretchX, stretchY, skew, outer: item.shape === 'ring' ? outline(item, true) : path };
+  const centerline = curve ? transformedCenterline(curve, angle, scale, stretchX, stretchY) : null;
+  return { art, pixels, mask, angle, scale, stretchX, stretchY, skew, centerline, outer: item.shape === 'ring' ? outline(item, true) : path };
 }
