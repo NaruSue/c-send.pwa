@@ -35,11 +35,7 @@ jobs:
       - name: Run PWA tests
         run: npm test
 
-  deploy:
-    needs: test
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  package:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -61,6 +57,14 @@ jobs:
         with:
           path: ./
 
+
+  deploy:
+    needs: [test, package]
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v5
