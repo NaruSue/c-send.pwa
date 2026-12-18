@@ -17,7 +17,7 @@
   <title>c-send</title>
   <link rel="stylesheet" href="app.css?v=0.2.9">
   <link rel="stylesheet" href="skin-default.css?v=0.2.9">
-  <link rel="stylesheet" href="appearance.css?v=0.2.10">
+  <link rel="stylesheet" href="appearance.css?v=0.2.11">
 </head>
 <body>
   <div class="shell"><div class="app">
@@ -179,11 +179,25 @@
   <dialog class="appearance-dialog" id="appearanceDialog" aria-labelledby="appearanceTitle">
     <form method="dialog">
       <h2 id="appearanceTitle">外観</h2>
-      <fieldset class="appearance-options">
+      <fieldset class="appearance-options appearance-options-inline">
         <legend>表示スタイル</legend>
         <label><input type="radio" name="appearance" value="light" checked> <span>ライト</span></label>
         <label><input type="radio" name="appearance" value="dark"> <span>ダーク</span></label>
         <label><input type="radio" name="appearance" value="slim"> <span>スリム</span></label>
+      </fieldset>
+      <fieldset class="appearance-options appearance-palettes">
+        <legend>ポップ配色</legend>
+        <label data-swatch="standard"><input type="radio" name="palette" value="standard" checked><span>標準</span></label>
+        <label data-swatch="pink"><input type="radio" name="palette" value="pink"><span>ピンク</span></label>
+        <label data-swatch="violet"><input type="radio" name="palette" value="violet"><span>バイオレット</span></label>
+        <label data-swatch="green"><input type="radio" name="palette" value="green"><span>グリーン</span></label>
+        <label data-swatch="blue"><input type="radio" name="palette" value="blue"><span>ブルー</span></label>
+        <label data-swatch="monochrome"><input type="radio" name="palette" value="monochrome"><span>白黒</span></label>
+      </fieldset>
+      <fieldset class="appearance-options appearance-options-inline">
+        <legend>角の形</legend>
+        <label><input type="radio" name="corners" value="rounded" checked> <span>丸い</span></label>
+        <label><input type="radio" name="corners" value="sharp"> <span>シャープ</span></label>
       </fieldset>
       <button class="subtle" type="submit">閉じる</button>
     </form>
@@ -201,18 +215,24 @@
     const $=id=>document.getElementById(id);
     const ui={list:$("list"),tags:$("tags"),selectedTags:$("selectedTags"),search:$("search"),status:$("status"),editor:$("editorBackdrop"),name:$("name"),tagsInput:$("itemTags"),value:$("value"),title:$("editorTitle"),uploadToSite:$("uploadToSite"),syncHint:$("siteSyncHint"),importFile:$("importFile"),installPopover:$("installPopover"),installTrigger:$("installTrigger"),installAction:$("installActionButton"),iosSteps:$("iosInstallSteps"),menu:$("appMenu"),menuNewsNew:$("menuNewsNew"),menuNewsNew:$("menuNewsNew"),menuUpdateBadge:$("menuUpdateBadge"),menuVersionNew:$("menuVersionNew"),settingsButton:$("settingsButton"),sampleStatus:$("sampleSyncStatus"),sampleCount:$("sampleReferenceCount"),sampleSync:$("syncSampleButton"),sampleDetails:$("sampleReferenceDetails"),sampleDetailsButton:$("sampleDetailsButton"),referenceTitle:$("referenceTitle"),referenceBack:$("referenceBackButton"),referenceUrl:$("sampleReferenceUrl"),newReferenceUrl:$("newReferenceUrl"),addReferenceButton:$("addReferenceButton"),referenceAddStatus:$("referenceAddStatus"),referenceList:$("referenceList"),reference:$("referenceBackdrop"),account:$("accountBackdrop"),accountStatusTitle:$("accountStatusTitle"),accountStatusMessage:$("accountStatusMessage"),accountIndicator:$("accountIndicator"),accountLogin:$("googleLoginButton"),accountLogout:$("accountLogoutButton"),showHiddenSiteTemplatesButton:$("showHiddenSiteTemplatesButton"),hiddenSyncItemsSection:$("hiddenSyncItemsSection"),hiddenSyncItemsList:$("hiddenSyncItemsList"),diagnosticsPanel:$("diagnosticsPanel"),diagnosticsStatus:$("diagnosticsStatus"),sendDiagnostics:$("sendDiagnosticsButton"),clearDiagnostics:$("clearDiagnosticsButton"),backup:$("backupBackdrop"),cloudBackup:$("cloudBackupButton"),cloudRestore:$("cloudRestoreButton"),cloudBackupStatus:$("cloudBackupStatus"),cloudRelogin:$("cloudReloginButton"),news:$("newsBackdrop"),newsList:$("newsList"),copyPreview:$("copyPreviewBackdrop"),copyPreviewTitle:$("copyPreviewTitle"),copyPreviewNote:$("copyPreviewNote"),copyPreviewContent:$("copyPreviewContent"),syncFooter:$("syncFooter"),syncFooterMessage:$("syncFooterMessage"),syncAllSample:$("syncAllSampleButton")};
     const appearanceDialog=$("appearanceDialog");
-    const appearanceOptions=[...appearanceDialog.querySelectorAll('input[name="appearance"]')];
-    const appearanceKey="csend-web-appearance";
-    let savedAppearance;
-    try{savedAppearance=localStorage.getItem(appearanceKey)}catch{}
-    const selectedAppearance=appearanceOptions.find(option=>option.value===savedAppearance)||appearanceOptions[0];
-    selectedAppearance.checked=true;
-    document.documentElement.dataset.appearance=selectedAppearance.value;
+    const appearanceKeys={
+      appearance:"csend-web-appearance",
+      palette:"csend-web-palette",
+      corners:"csend-web-corners"
+    };
+    for(const [name,key] of Object.entries(appearanceKeys)){
+      const options=[...appearanceDialog.querySelectorAll(`input[name="${name}"]`)];
+      let saved;
+      try{saved=localStorage.getItem(key)}catch{}
+      const selected=options.find(option=>option.value===saved)||options[0];
+      selected.checked=true;
+      document.documentElement.dataset[name]=selected.value;
+    }
     appearanceDialog.addEventListener("change",event=>{
       const option=event.target;
-      if(!appearanceOptions.includes(option)||!option.checked)return;
-      document.documentElement.dataset.appearance=option.value;
-      try{localStorage.setItem(appearanceKey,option.value)}catch{}
+      if(!option.checked||!Object.hasOwn(appearanceKeys,option.name))return;
+      document.documentElement.dataset[option.name]=option.value;
+      try{localStorage.setItem(appearanceKeys[option.name],option.value)}catch{}
     });
     function showSettingsMenu(show){
       $("mainMenuItems").hidden=show;
@@ -234,7 +254,7 @@
     $("menuAppearance").onclick=()=>{
       ui.menu.hidden=true;
       appearanceDialog.showModal();
-      appearanceOptions.find(option=>option.checked).focus();
+      appearanceDialog.querySelector('input[name="appearance"]:checked').focus();
     };
     appearanceDialog.addEventListener("close",()=>$("settingsButton").focus());
 
