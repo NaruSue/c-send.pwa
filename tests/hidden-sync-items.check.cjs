@@ -33,6 +33,8 @@ const news = JSON.parse(fs.readFileSync(path.join(root, 'news.json'), 'utf8'));
     await page.route('https://loose.bz/**', async route => {
       const url = new URL(route.request().url()), json = data => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
       if (url.pathname === '/c-send/pwa/' || url.pathname.endsWith('/index.html')) return route.fulfill({ contentType: 'text/html', body: html });
+      const style = path.posix.basename(url.pathname);
+      if (['app.css', 'skin-default.css', 'appearance.css'].includes(style)) return route.fulfill({ contentType: 'text/css', path: path.join(root, style) });
       if (url.pathname.endsWith('/version.js')) return route.fulfill({ contentType: 'application/javascript', body: version });
       if (url.pathname.endsWith('/custom-api.js')) return route.fulfill({ contentType: 'application/javascript', body: api });
       if (url.pathname.endsWith('/desktop-bridge.js')) return route.fulfill({ contentType: 'application/javascript', body: desktopBridge });
@@ -47,6 +49,30 @@ const news = JSON.parse(fs.readFileSync(path.join(root, 'news.json'), 'utf8'));
     await page.goto('https://loose.bz/c-send/pwa/');
     await page.waitForFunction(() => document.querySelector('#appVersion').style.visibility === 'visible');
     assert.equal(await page.locator('#installTrigger').isVisible(), false, 'PWA install button must be hidden in the desktop wrapper');
+    const openSettings = async () => {
+      await page.locator('#settingsButton').click();
+      assert.equal(await page.locator('#menuAccount').isVisible(), false);
+      await page.locator('#menuSettings').click();
+      assert.equal(await page.locator('#menuReference').isVisible(), true);
+    };
+    const openAppearance = async () => {
+      await openSettings();
+      await page.locator('#menuAppearance').click();
+      await page.locator('#appearanceDialog[open]').waitFor();
+    };
+    await openAppearance();
+    await page.getByRole('radio', { name: 'スリム' }).check();
+    assert.equal(await page.locator('.toolbar').evaluate(el => getComputedStyle(el).gap), '6px');
+    await page.getByRole('radio', { name: 'ダーク' }).check();
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(33, 30, 45)');
+    await page.keyboard.press('Escape');
+    await page.locator('#appearanceDialog').waitFor({ state: 'hidden' });
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.appearance === 'dark');
+    await openAppearance();
+    assert.equal(await page.getByRole('radio', { name: 'ダーク' }).isChecked(), true);
+    await page.getByRole('radio', { name: 'ライト' }).check();
+    await page.locator('#appearanceDialog').getByRole('button', { name: '閉じる' }).click();
     await page.evaluate(async () => {
       const db = await new Promise(resolve => { const r = indexedDB.open('csend-web-local', 3); r.onsuccess = () => resolve(r.result); });
       await new Promise((resolve, reject) => { const tx = db.transaction('auth', 'readwrite'); tx.objectStore('auth').put({ id: 'https://loose.bz', userId: 'hidden-sync-ci-user', accessToken: 'test', accessExpiresAt: Date.now() + 3600000, refreshToken: 'test', pwaAutoSyncEnabled: true }); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
@@ -73,7 +99,7 @@ const news = JSON.parse(fs.readFileSync(path.join(root, 'news.json'), 'utf8'));
     });
     assert.equal(usedItem.usageCount, 1);
     assert.equal(usedItem.lastUsedAt, '2026-11-27T01:02:03.000Z');
-    await page.locator('#settingsButton').click();
+    await openSettings();
     await page.locator('#menuAccount').click();
     await page.locator('#connectionsBody [data-account-entry="syncSettings"]').click();
     const section = page.locator('#hiddenSyncItemsSection');

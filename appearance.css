@@ -1,0 +1,96 @@
+.menu-popover {
+  max-height: calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.appearance-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 32px), 420px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 16px 48px #0003;
+}
+
+.appearance-dialog::backdrop { background: #10182080; }
+.appearance-dialog form { display: grid; gap: 16px; }
+.appearance-dialog h2 { margin: 0; font-size: 1.1rem; }
+.appearance-dialog button { justify-self: end; }
+.appearance-options { display: grid; gap: 6px; margin: 0; padding: 8px 0 0; border: 0; }
+.appearance-options legend { padding: 0; color: var(--muted); font-size: .85rem; }
+.appearance-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+}
+.appearance-options input { width: auto; margin: 0; }
+.appearance-options label:has(:checked) { border-color: var(--brand); }
+
+/* Scope alternate colors to the regular PWA surfaces. */
+:root[data-appearance="dark"] body { background: #12101b; }
+:root[data-appearance="dark"] :is(.shell, #appMenu, .backdrop, .copy-preview-backdrop, .appearance-dialog) {
+  color-scheme: dark;
+  --panel: #211e2d;
+  --control: #2e293e;
+  --text: #f1edf8;
+  --muted: #c2b8d0;
+  --border: #50475f;
+  --brand: #c2aaff;
+  --danger: #ffa8b1;
+  --item-card-background: var(--panel);
+  color: var(--text);
+}
+
+:root[data-appearance="dark"] :is(.app, #appMenu, .dialog, .copy-preview, .install-popover, .empty) {
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+:root[data-appearance="dark"] :is(
+  .app > header, .sync-footer, .dialog-head, .dialog-foot, .search-box, .sample-source,
+  .reference-row, .reference-entry, .reference-details, .reference-url, .account-card,
+  .hidden-sync-card, .copy-preview-content, .news-entry
+) {
+  border-color: var(--border);
+  background: var(--control);
+  color: var(--text);
+}
+:root[data-appearance="dark"] :is(.shell, .backdrop, .appearance-dialog, .copy-preview)
+  :is(.search, input:not([type]), input[type="text"], input[type="url"], input[type="password"], textarea, select, .subtle, .danger, .sample-sync, .reference-actions button) {
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+:root[data-appearance="dark"] .search-box .search { background: transparent; }
+:root[data-appearance="dark"] .item { border-color: var(--border); box-shadow: none; }
+:root[data-appearance="dark"] :is(.item-meta, .item-preview, .hidden-sync-card strong) { color: var(--muted); }
+:root[data-appearance="dark"] :is(.backdrop .danger, .sync-footer.error, .reference-entry-status.error) { color: var(--danger); }
+:root[data-appearance="dark"] :is(.tag-chip, .selected-tag, .selected-tag button, .item-tag,
+  .sample-ref-tag, .reference-fixed, .version-badge, .template-mode-mark, .item-menu,
+  .icon-button, .install-trigger, #appMenu .menu-item:hover, #appMenu .menu-item:focus-visible) {
+  background: #3a314f;
+  color: #e5d8ff;
+}
+:root[data-appearance="dark"] .tag-chip[aria-pressed="true"] { background: #c2aaff; color: #211432; }
+:root[data-appearance="dark"] :is(.tag-chip, .item-tag, .selected-tag).locked-tag { background: #572d43; color: #ffd5e7; }
+:root[data-appearance="dark"] .tag-chip.lock-button.unlocked { background: #783957; }
+:root[data-appearance="dark"] :is(.connection-identity, .connection-identity[data-connection-kind="custom"]) { background: var(--control); }
+:root[data-appearance="dark"] .search-clear { background: #572d43; color: #ffd5e7; }
+
+/* Compact spacing for the main list and filters. */
+:root[data-appearance="slim"] .app > header { padding-block: 10px; }
+:root[data-appearance="slim"] .app .toolbar { gap: 6px; padding-block: 7px 4px; }
+:root[data-appearance="slim"] .app .list { gap: 5px; }
+:root[data-appearance="slim"] .app .item { min-height: 54px; padding-block: 7px; }
+:root[data-appearance="slim"] .app .item-meta { gap: 4px; margin-top: 3px; }
+:root[data-appearance="slim"] .app .item-tag { padding-block: 1px; }
