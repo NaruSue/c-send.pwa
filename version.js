@@ -1,1 +1,1 @@
-self.CSEND_WEB_VERSION = "0.2.7";
+self.CSEND_WEB_VERSION = "0.2.8";
