@@ -79,6 +79,11 @@
       if (!tauri()) return false;
       await invoke("desktop_set_always_on_top", { enabled });
       return true;
+    },
+    async openClipboardHistory() {
+      if (!tauri()) return false;
+      await invoke("desktop_open_clipboard_history");
+      return true;
     }
   });
 })();

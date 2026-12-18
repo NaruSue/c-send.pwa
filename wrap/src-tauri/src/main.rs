@@ -59,10 +59,63 @@ fn desktop_get_info(webview: Webview, state: State<'_, Arc<AppState>>, app: taur
     }
     #[cfg(not(any(debug_assertions, feature="ci-bridge-check")))]
     let _ = app;
+    let mut capabilities = vec!["quick-select", "clipboard-text", "template-resolve", "always-on-top", "diagnostic-log", "tray"];
+    if cfg!(windows) {
+        capabilities.push("clipboard-history");
+    }
     Ok(WrapperInfo { wrapper_version: VERSION, api_version: 1,
         os: if cfg!(target_os="windows") { "windows" } else if cfg!(target_os="macos") { "macos" } else { "linux" },
         quick_list_count,
-        capabilities: vec!["quick-select", "clipboard-text", "template-resolve", "always-on-top", "diagnostic-log", "tray"] })
+        capabilities })
+}
+
+#[tauri::command]
+fn desktop_open_clipboard_history(webview: Webview) -> Result<(), String> {
+    require_main(&webview)?;
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+            SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
+            KEYEVENTF_KEYUP, VK_LWIN, VK_V,
+        };
+
+        let key = |virtual_key, flags| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: virtual_key,
+                    wScan: 0,
+                    dwFlags: flags,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let inputs = [
+            key(VK_LWIN, KEYEVENTF_EXTENDEDKEY),
+            key(VK_V, 0),
+            key(VK_V, KEYEVENTF_KEYUP),
+            key(VK_LWIN, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP),
+        ];
+        let input_size = std::mem::size_of::<INPUT>() as i32;
+        let sent = unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), input_size) };
+        if sent == inputs.len() as u32 {
+            return Ok(());
+        }
+
+        // Release any keys that were pressed if only part of the batch was sent.
+        let releases = match sent {
+            1 | 3 => &inputs[3..],
+            2 => &inputs[2..],
+            _ => &[],
+        };
+        if !releases.is_empty() {
+            unsafe { SendInput(releases.len() as u32, releases.as_ptr(), input_size) };
+        }
+        Err("could not send Windows + V".into())
+    }
+    #[cfg(not(windows))]
+    Err("Windows clipboard history is unavailable on this OS".into())
 }
 #[tauri::command]
 fn desktop_publish_quick_list(snapshot: Snapshot, state: State<'_, Arc<AppState>>, app: tauri::AppHandle, webview: Webview) -> Result<(),String> {
@@ -195,7 +248,7 @@ fn main() {
             if shortcut == &toggle && event.state() == ShortcutState::Pressed { desktop_toggle_main(app.clone()); }
         }).build())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![desktop_get_info,desktop_publish_quick_list,desktop_respond_template,desktop_set_always_on_top])
+        .invoke_handler(tauri::generate_handler![desktop_get_info,desktop_publish_quick_list,desktop_respond_template,desktop_set_always_on_top,desktop_open_clipboard_history])
         .setup(move |app| {
             // The main window and tray must still work if another app owns this shortcut.
             let _ = app.global_shortcut().register(visibility_shortcut);
@@ -204,7 +257,7 @@ fn main() {
             #[cfg(any(debug_assertions, feature="ci-bridge-check"))]
             let builder=builder.on_page_load(|window,payload| {
                 if std::env::var_os("CSEND_CI_BRIDGE_CHECK").is_some() && matches!(payload.event(),tauri::webview::PageLoadEvent::Finished) {
-                    let _=window.eval(r#"(async()=>{try{for(let i=0;i<60&&(!window.CsendDesktop?.available||document.querySelector('#appVersion')?.style.visibility!=='visible');i++)await new Promise(r=>setTimeout(r,1000));const api=window.CsendDesktop;if(!api?.available)throw Error('bridge unavailable');if(getComputedStyle(document.querySelector('#installTrigger')).display!=='none')throw Error('install button visible');const before=await api.getInfo();if(before.wrapperVersion!=='0.0.6')throw Error('version mismatch');document.querySelector('#newButton').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('#name').value='実画面の連携確認';document.querySelector('#value').value='test text';document.querySelector('#itemTags').value='連携確認';document.querySelector('#saveButton').click();for(let i=0;i<20&&!document.querySelector('.item-title')?.textContent.includes('実画面の連携確認');i++)await new Promise(r=>setTimeout(r,500));if(!document.querySelector('.item-title')?.textContent.includes('実画面の連携確認'))throw Error('item not rendered');document.querySelector('[data-tag=連携確認]')?.click();let after;for(let i=0;i<20;i++){after=await api.getInfo();if(after.quickListCount===1)break;await new Promise(r=>setTimeout(r,500))}if(after.quickListCount!==1)throw Error('render list not received: '+after.quickListCount);await window.__TAURI__.window.getCurrentWindow().setTitle('CSEND_CI_BRIDGE_PASS')}catch(e){try{await window.__TAURI__.window.getCurrentWindow().setTitle('CSEND_CI_BRIDGE_FAIL: '+String(e))}catch{document.title='CSEND_CI_BRIDGE_FAIL'}}})()"#);
+                    let _=window.eval(r#"(async()=>{try{for(let i=0;i<60&&(!window.CsendDesktop?.available||document.querySelector('#appVersion')?.style.visibility!=='visible');i++)await new Promise(r=>setTimeout(r,1000));const api=window.CsendDesktop;if(!api?.available)throw Error('bridge unavailable');if(getComputedStyle(document.querySelector('#installTrigger')).display!=='none')throw Error('install button visible');const before=await api.getInfo();if(before.wrapperVersion!=='0.0.7')throw Error('version mismatch');const clipboardHistory=document.querySelector('#clipboardHistoryButton');for(let i=0;i<20&&clipboardHistory?.hidden;i++)await new Promise(r=>setTimeout(r,250));if(!before.capabilities.includes('clipboard-history')||!clipboardHistory||getComputedStyle(clipboardHistory).display==='none')throw Error('clipboard history button unavailable');document.querySelector('#newButton').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('#name').value='実画面の連携確認';document.querySelector('#value').value='test text';document.querySelector('#itemTags').value='連携確認';document.querySelector('#saveButton').click();for(let i=0;i<20&&!document.querySelector('.item-title')?.textContent.includes('実画面の連携確認');i++)await new Promise(r=>setTimeout(r,500));if(!document.querySelector('.item-title')?.textContent.includes('実画面の連携確認'))throw Error('item not rendered');document.querySelector('[data-tag=連携確認]')?.click();let after;for(let i=0;i<20;i++){after=await api.getInfo();if(after.quickListCount===1)break;await new Promise(r=>setTimeout(r,500))}if(after.quickListCount!==1)throw Error('render list not received: '+after.quickListCount);await window.__TAURI__.window.getCurrentWindow().setTitle('CSEND_CI_BRIDGE_PASS')}catch(e){try{await window.__TAURI__.window.getCurrentWindow().setTitle('CSEND_CI_BRIDGE_FAIL: '+String(e))}catch{document.title='CSEND_CI_BRIDGE_FAIL'}}})()"#);
                 }
             });
             let main=builder.build()?;

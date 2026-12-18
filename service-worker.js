@@ -27,7 +27,7 @@ const SUPATTO_CACHE = "csend-supatto-2";
 const CACHE_NAME = `csend-web-shell-${self.CSEND_WEB_VERSION}`;
 const SHELL = [
   "./custom-api.js?v=0.1.87",
-  "./desktop-bridge.js?v=0.2.1",
+  "./desktop-bridge.js?v=0.2.7",
   "./",
   "./index.html",
   "./easter-egg/neko-egg.js?v=0.1.85",

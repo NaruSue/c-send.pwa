@@ -61,7 +61,7 @@ jobs:
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
           releaseName: c-send ${{ github.event.inputs.tag || github.ref_name }}
           releaseBody: |
-            Desktop wrapper release. Fix remote PWA communication and add window menu controls. PWA API v1, PWA 0.2.3.
+            Windows adds a button for the system clipboard history beside the new-template button. PWA API v1, PWA 0.2.7.
             macOS builds are not notarized; macOS may show a download warning.
           releaseDraft: true
           prerelease: false
@@ -147,7 +147,8 @@ jobs:
             $window = Wait-ForWindow $process
             Start-Sleep -Seconds 8
             $menu = [WindowCheck]::GetSystemMenu($window, $false)
-            foreach ($entry in @(@(0x1100,'常に手前に表示'),@(0x1110,'アプリの更新を確認'),@(0x1120,'c-send wrap v0.0.6'))) {
+            $wrapperVersion = (Get-Content wrap/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+            foreach ($entry in @(@(0x1100,'常に手前に表示'),@(0x1110,'アプリの更新を確認'),@(0x1120,"c-send wrap v$wrapperVersion"))) {
               $text = [System.Text.StringBuilder]::new(128)
               [void][WindowCheck]::GetMenuStringW($menu, $entry[0], $text, $text.Capacity, 0)
               if ($text.ToString() -ne $entry[1]) { throw "Missing system menu item: $($entry[1])" }

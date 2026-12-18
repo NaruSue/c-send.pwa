@@ -13,6 +13,7 @@ async function testBrowserFallback() {
   assert.equal(context.CsendDesktop.available, false);
   assert.equal(await context.CsendDesktop.getInfo(), null);
   assert.equal(await context.CsendDesktop.publishQuickList({ items: [] }), false);
+  assert.equal(await context.CsendDesktop.openClipboardHistory(), false);
   assert.equal(typeof await context.CsendDesktop.onItemUsed(() => {}), "function");
 }
 
@@ -74,12 +75,18 @@ async function testTauriBridge() {
   assert.equal(await api.setAlwaysOnTop(true), true);
   assert.equal(calls.at(-1).command, "desktop_set_always_on_top");
   assert.equal(JSON.stringify(calls.at(-1).args), JSON.stringify({ enabled: true }));
+
+  assert.equal(await api.openClipboardHistory(), true);
+  assert.equal(calls.at(-1).command, "desktop_open_clipboard_history");
+  assert.equal(calls.at(-1).args, undefined);
 }
 
 async function main() {
   await testBrowserFallback();
   await testTauriBridge();
-  assert.match(html, /desktop-bridge\.js\?v=0\.2\.1/);
+  const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+  const bridgeUrl = html.match(/src="(desktop-bridge\.js\?v=[\d.]+)"/)?.[1];
+  assert.ok(bridgeUrl && worker.includes(`"./${bridgeUrl}"`));
   assert.match(html, /CsendDesktop\.onTemplateResolve/);
   assert.match(html, /CsendDesktop\.onItemUsed/);
   console.log("Desktop bridge tests passed");
