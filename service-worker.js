@@ -32,7 +32,7 @@ const SHELL = [
   "./index.html",
   "./app.css?v=0.2.9",
   "./skin-default.css?v=0.2.9",
-  "./appearance.css?v=0.2.9",
+  "./appearance.css?v=0.2.10",
   "./easter-egg/neko-egg.js?v=0.1.85",
   "./easter-egg/supatto-egg.js?v=2",
   "./manifest.webmanifest?v=0.1.57",

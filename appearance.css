@@ -91,6 +91,15 @@
 :root[data-appearance="slim"] .app > header { padding-block: 10px; }
 :root[data-appearance="slim"] .app .toolbar { gap: 6px; padding-block: 7px 4px; }
 :root[data-appearance="slim"] .app .list { gap: 5px; }
-:root[data-appearance="slim"] .app .item { min-height: 54px; padding-block: 7px; }
+:root[data-appearance="slim"] .app .item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
+  min-height: 54px;
+  padding-block: 7px;
+}
+:root[data-appearance="slim"] .app .item-heading { padding-right: 0; }
+:root[data-appearance="slim"] .app .item-menu { position: static; }
 :root[data-appearance="slim"] .app .item-meta { gap: 4px; margin-top: 3px; }
-:root[data-appearance="slim"] .app .item-tag { padding-block: 1px; }
+:root[data-appearance="slim"] .app .item-tag { min-width: 0; padding-block: 1px; overflow-wrap: anywhere; }

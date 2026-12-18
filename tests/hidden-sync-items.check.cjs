@@ -80,6 +80,24 @@ const news = JSON.parse(fs.readFileSync(path.join(root, 'news.json'), 'utf8'));
     });
     await page.reload();
     await page.waitForFunction(() => window.__desktopCalls.some(call => call.command === 'desktop_publish_quick_list' && call.args.snapshot.items.some(item => item.id === 'site:visible-1')));
+    await openAppearance();
+    await page.getByRole('radio', { name: 'スリム' }).check();
+    await page.locator('#appearanceDialog').getByRole('button', { name: '閉じる' }).click();
+    const slimCard = page.locator('.item').filter({ hasText: '表示中の検証項目' });
+    await slimCard.waitFor();
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      const menu = await slimCard.locator('.item-menu').boundingBox();
+      const count = await slimCard.locator('.item-count').boundingBox();
+      const heading = await slimCard.locator('.item-heading').boundingBox();
+      assert.ok(menu && count && heading, `Card controls must be visible at ${width}px`);
+      assert.ok(count.x + count.width <= menu.x, `Usage count must clear the menu at ${width}px`);
+      assert.ok(heading.x + heading.width <= menu.x, `Title must clear the menu at ${width}px`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAppearance();
+    await page.getByRole('radio', { name: 'ライト' }).check();
+    await page.locator('#appearanceDialog').getByRole('button', { name: '閉じる' }).click();
     await page.evaluate(() => { window.__desktopFail = true; });
     await page.locator('#search').fill('表示中');
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('送信テスト失敗'));
