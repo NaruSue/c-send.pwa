@@ -13,6 +13,7 @@ const SET_SIZE = 10;
 const LEVEL_SIZE = 50;
 const TOTAL = LEVEL_SIZE * levels.length;
 const TIME_LIMIT = 20_000;
+const MISS_THRESHOLD = 85;
 const STORAGE_KEY = 'supatto-challenge-v1';
 const state = { pointer: null, clock: null, restoring: false };
 
@@ -265,7 +266,7 @@ function beginQuestion() {
 }
 
 function isMiss(score) {
-  return score.exactRate < 70 || score.timeout;
+  return score.missed ?? (score.exactRate < 70 || score.timeout);
 }
 
 function missCount() {
@@ -710,6 +711,7 @@ function grade(outcome) {
   clearInterval(state.clock);
   run.seconds = outcome.timeout ? 0 : Math.max(0, Math.ceil((run.deadline - Date.now()) / 1000));
   outcome.elapsed = outcome.timeout ? TIME_LIMIT : Math.min(TIME_LIMIT, Math.max(0, TIME_LIMIT - (run.deadline - Date.now())));
+  outcome.missed = outcome.timeout || outcome.exactRate < MISS_THRESHOLD;
   outcome.recovered = outcome.nearPerfect === true && missCount() > 0;
   run.scores.push(outcome);
   run.phase = missCount() >= 3 ? 'over' : run.scores.length === TOTAL ? 'complete' : 'graded';

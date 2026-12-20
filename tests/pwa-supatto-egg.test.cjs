@@ -106,6 +106,22 @@ async function main() {
     assert.equal(legacy.shape, 2);
     assert(Math.abs(legacy.length - 460) < 1e-6);
 
+    const scores = await frame.evaluate(() => {
+      const oldResult = isMiss({ exactRate: 80, timeout: false });
+      for (const exactRate of [84.99, 85]) {
+        beginQuestion();
+        grade({ exactRate, rate: exactRate, correct: false, timeout: false });
+      }
+      return { oldResult, misses: missCount(), results: state.run.scores.slice(-2).map(isMiss) };
+    });
+    assert.deepEqual(scores, { oldResult: false, misses: 1, results: [true, false] });
+    assert.deepEqual(await frame.evaluate(() => ({
+      music: bgmTracks.length,
+      resultSounds: Object.keys(resultCues).length,
+      cutSounds: new Set(levels.flatMap(level => level.items.map(soundFor))).size > 1,
+      countdown: typeof synthesizeCountdown === 'function',
+    })), { music: 6, resultSounds: 6, cutSounds: true, countdown: true });
+
 
     await frame.evaluate(() => {
       state.run.scores = Array.from({ length: 50 }, () => ({ rate: 100, exactRate: 100, correct: true }));
