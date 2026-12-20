@@ -13,7 +13,7 @@ const SET_SIZE = 10;
 const LEVEL_SIZE = 50;
 const TOTAL = LEVEL_SIZE * levels.length;
 const TIME_LIMIT = 20_000;
-const MISS_THRESHOLD = 95;
+const MISS_THRESHOLD = 90;
 const STORAGE_KEY = 'supatto-challenge-v1';
 const state = { pointer: null, clock: null, restoring: false };
 

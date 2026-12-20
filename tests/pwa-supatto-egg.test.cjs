@@ -108,7 +108,7 @@ async function main() {
 
     const scores = await frame.evaluate(() => {
       const oldResult = isMiss({ exactRate: 80, timeout: false });
-      for (const exactRate of [94.99, 95]) {
+      for (const exactRate of [89.99, 90]) {
         beginQuestion();
         grade({ exactRate, rate: exactRate, correct: true, timeout: false });
       }

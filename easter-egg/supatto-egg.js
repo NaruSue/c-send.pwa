@@ -83,7 +83,7 @@
     document.body.append(layer);
     layer.showModal();
     close.focus();
-    frame.src = 'easter-egg/supatto-cut/index.html?v=6';
+    frame.src = 'easter-egg/supatto-cut/index.html?v=7';
   }
 
   logo.addEventListener('click', event => {
