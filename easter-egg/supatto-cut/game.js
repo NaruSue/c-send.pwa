@@ -18,6 +18,7 @@ const STORAGE_KEY = 'supatto-challenge-v1';
 const state = { pointer: null, clock: null, restoring: false };
 
 const HISTORY_KEY = 'supatto-history-v1';
+const BEST_SCORE_KEY = 'supatto-best-score-v1';
 
 function newRunId() {
   return globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -32,6 +33,10 @@ function readHistory() {
   }
 }
 
+function scoreSum(scores) {
+  return scores.reduce((sum, score) => sum + score.exactRate, 0);
+}
+
 function resultEntry(run) {
   const scores = run.scores;
   const elapsed = scores.filter(score => typeof score.elapsed === 'number');
@@ -39,7 +44,8 @@ function resultEntry(run) {
     id: run.id,
     date: new Date().toISOString(),
     complete: run.phase === 'complete',
-    accuracy: scores.reduce((sum, score) => sum + score.exactRate, 0) / scores.length,
+    accuracy: scoreSum(scores) / scores.length,
+    points: Math.round(scoreSum(scores)),
     cleared: scores.filter(score => !isMiss(score)).length,
     attempted: scores.length,
     seconds: elapsed.length === scores.length
@@ -50,9 +56,23 @@ function resultEntry(run) {
 function saveHistory(run) {
   const entries = readHistory();
   if (entries.some(entry => entry.id === run.id)) return;
-  entries.unshift(resultEntry(run));
+  const entry = resultEntry(run);
+  const historicalBest = entries.reduce((best, item) => {
+    const points = item.points ?? Math.round(item.accuracy * item.attempted);
+    return Number.isFinite(points) ? Math.max(best, points) : best;
+  }, 0);
+  let previousBest = historicalBest;
+  try {
+    const stored = Number(localStorage.getItem(BEST_SCORE_KEY));
+    if (Number.isFinite(stored)) previousBest = Math.max(previousBest, stored);
+  } catch {
+    // History is sufficient to detect a new record in this page.
+  }
+  run.highScore = entry.points > previousBest;
+  entries.unshift(entry);
   const recent = entries.slice(0, 10);
   try {
+    localStorage.setItem(BEST_SCORE_KEY, String(Math.max(previousBest, entry.points)));
     localStorage.setItem(HISTORY_KEY, JSON.stringify(recent));
   } catch {
     // Show this result for the remainder of the current page visit.
@@ -717,8 +737,8 @@ function grade(outcome) {
   outcome.recovered = outcome.nearPerfect === true && missCount() > 0;
   run.scores.push(outcome);
   run.phase = missCount() >= 3 ? 'over' : run.scores.length === TOTAL ? 'complete' : 'graded';
-  saveRun();
   if (run.phase === 'over' || run.phase === 'complete') saveHistory(run);
+  saveRun();
   displayOutcome(outcome);
   const delay = outcome.timeout ? .025 : .15;
   if (run.phase === 'over') gameAudio.result('over', delay);
@@ -743,7 +763,8 @@ function displayOutcome(outcome) {
   ui.undo.hidden = true;
   if (over || complete) {
     ui.prompt.textContent = over ? 'ゲームオーバー' : '全150問クリア！';
-    message += '　正解 ' + correct + ' / ' + number + '問';
+    const points = Math.round(scoreSum(scores)).toLocaleString('ja-JP');
+    message += '　' + (state.run.highScore ? '自己ベスト ' : '合計 ') + points + '点　正解 ' + correct + ' / ' + number + '問';
     nextLabel = 'もう一度 ↻';
   } else if (number % SET_SIZE === 0) {
     const setCorrect = scores.slice(-SET_SIZE).filter(score => score.correct).length;

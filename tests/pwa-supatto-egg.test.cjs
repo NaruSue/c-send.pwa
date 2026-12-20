@@ -174,6 +174,25 @@ async function main() {
     assert.equal((await download).suggestedFilename(), 'supatto-result.png');
     await game.locator('#next').click();
     assert.equal(await game.locator('#share').isVisible(), false);
+    const runForScore = score => frame.evaluate(rate => {
+      const valid = { rate, exactRate: rate, correct: true, missed: false };
+      const failed = { rate: 0, exactRate: 0, correct: false, missed: true, timeout: true };
+      state.run = newRun();
+      state.run.scores = [valid, failed, failed];
+      beginQuestion();
+      grade({ ...failed });
+      return { highScore: state.run.highScore, phase: state.run.phase, persisted: loadRun().highScore };
+    }, score);
+    assert.deepEqual(await runForScore(98), { highScore: true, phase: 'over', persisted: true });
+    await game.getByRole('button', { name: '自己ベストを共有' }).waitFor({ state: 'visible' });
+    const recordDownload = page.waitForEvent('download');
+    await game.getByRole('button', { name: '自己ベストを共有' }).click();
+    assert.equal((await recordDownload).suggestedFilename(), 'supatto-high-score.png');
+    assert.deepEqual(await runForScore(98), { highScore: false, phase: 'over', persisted: false });
+    assert.equal(await game.locator('#share').isVisible(), false);
+    assert.deepEqual(await runForScore(100), { highScore: true, phase: 'over', persisted: true });
+    await game.getByRole('button', { name: '自己ベストを共有' }).waitFor({ state: 'visible' });
+
     await game.locator('#board').press('Escape');
     await page.locator('#supattoGameLayer').waitFor({ state: 'detached' });
     assert.equal(await logo.evaluate(el => document.activeElement === el), true);

@@ -6,7 +6,7 @@ function clearResultShare() {
   ui['share-status'].textContent = '';
 }
 
-function resultImage(outcome) {
+function resultImage(outcome, record) {
   const canvas = document.createElement('canvas');
   canvas.width = 900;
   canvas.height = 700;
@@ -62,14 +62,21 @@ function resultImage(outcome) {
     ctx.fillText(marker.textContent, x, y + 1);
   }
   ctx.restore();
+  if (record) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffaa69';
+    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.fillText('自己ベスト ' + record.points.toLocaleString('ja-JP') + '点　クリア ' + record.cleared + ' / ' + record.attempted + '問', 450, 682, 828);
+  }
   return canvas;
 }
 
 function prepareResultShare(outcome) {
   clearResultShare();
-  if (state.level < 2) return;
+  const record = state.run.highScore ? resultEntry(state.run) : null;
+  if (state.level < 2 && !record) return;
 
-  const result = resultImage(outcome);
+  const result = resultImage(outcome, record);
   const token = {};
   pendingShare = token;
   try {
@@ -79,9 +86,13 @@ function prepareResultShare(outcome) {
         ui['share-status'].textContent = '画像を作成できませんでした。';
         return;
       }
-      const file = new File([blob], 'supatto-result.png', { type: 'image/png' });
+      const filename = record ? 'supatto-high-score.png' : 'supatto-result.png';
+      const file = new File([blob], filename, { type: 'image/png' });
       const title = 'スパッとカット！';
-      const text = (isMasterRound() ? '最上級' : levels[state.level].name) + ' · ' + state.item.name + ' ' + state.count + '等分';
+      const text = record
+        ? '自己ベスト ' + record.points.toLocaleString('ja-JP') + '点 · クリア ' + record.cleared + ' / ' + record.attempted + '問'
+        : (isMasterRound() ? '最上級' : levels[state.level].name) + ' · ' + state.item.name + ' ' + state.count + '等分';
+      ui.share.textContent = record ? '自己ベストを共有' : '画像を共有';
       pendingShare = { file, title, text };
       ui.share.hidden = false;
     }, 'image/png');
