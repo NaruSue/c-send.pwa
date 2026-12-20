@@ -13,7 +13,7 @@ const SET_SIZE = 10;
 const LEVEL_SIZE = 50;
 const TOTAL = LEVEL_SIZE * levels.length;
 const TIME_LIMIT = 20_000;
-const MISS_THRESHOLD = 85;
+const MISS_THRESHOLD = 95;
 const STORAGE_KEY = 'supatto-challenge-v1';
 const state = { pointer: null, clock: null, restoring: false };
 
@@ -196,6 +196,7 @@ function installQuestion() {
   const itemIndex = run.decks[state.level][state.index % LEVEL_SIZE];
   state.item = levels[state.level].items[itemIndex];
   state.count = pieceTarget();
+  ui.prompt.closest('.arena').dataset.split = run.phase === 'ready' ? '' : String(state.count);
   const irregular = state.level === 2;
   if (run.angle === null && run.phase !== 'ready') {
     const fixed = [-.12, .23, -.24, .12, -.27, .18, -.18, .25, -.08, .18];
@@ -712,6 +713,7 @@ function grade(outcome) {
   run.seconds = outcome.timeout ? 0 : Math.max(0, Math.ceil((run.deadline - Date.now()) / 1000));
   outcome.elapsed = outcome.timeout ? TIME_LIMIT : Math.min(TIME_LIMIT, Math.max(0, TIME_LIMIT - (run.deadline - Date.now())));
   outcome.missed = outcome.timeout || outcome.exactRate < MISS_THRESHOLD;
+  if (outcome.missed) outcome.correct = false;
   outcome.recovered = outcome.nearPerfect === true && missCount() > 0;
   run.scores.push(outcome);
   run.phase = missCount() >= 3 ? 'over' : run.scores.length === TOTAL ? 'complete' : 'graded';

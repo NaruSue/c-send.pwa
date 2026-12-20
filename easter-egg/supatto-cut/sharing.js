@@ -36,7 +36,7 @@ function resultImage(outcome) {
   ctx.beginPath();
   ctx.roundRect(0, 0, WIDTH, HEIGHT, 15);
   ctx.clip();
-  ctx.fillStyle = '#f1e6ce';
+  ctx.fillStyle = getComputedStyle(board.parentElement).getPropertyValue('--board-color').trim() || '#f1e6ce';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.fillStyle = '#b5a28465';
   for (let y = 10; y < HEIGHT; y += 17) {

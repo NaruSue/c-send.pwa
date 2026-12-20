@@ -108,13 +108,29 @@ async function main() {
 
     const scores = await frame.evaluate(() => {
       const oldResult = isMiss({ exactRate: 80, timeout: false });
-      for (const exactRate of [84.99, 85]) {
+      for (const exactRate of [94.99, 95]) {
         beginQuestion();
-        grade({ exactRate, rate: exactRate, correct: false, timeout: false });
+        grade({ exactRate, rate: exactRate, correct: true, timeout: false });
       }
-      return { oldResult, misses: missCount(), results: state.run.scores.slice(-2).map(isMiss) };
+      return { oldResult, misses: missCount(), results: state.run.scores.slice(-2).map(isMiss), correct: state.run.scores.slice(-2).map(score => score.correct) };
     });
-    assert.deepEqual(scores, { oldResult: false, misses: 1, results: [true, false] });
+    assert.deepEqual(scores, { oldResult: false, misses: 1, results: [true, false], correct: [false, true] });
+
+    const colorsBySplit = await frame.evaluate(() => {
+      const original = state.run.scores;
+      try {
+        return [0, 4, 140, 143, 146].map(index => {
+          state.run.scores = Array.from({ length: index }, () => ({ rate: 100, exactRate: 100, correct: true }));
+          beginQuestion();
+          return [state.count, getComputedStyle(board.parentElement, '::before').backgroundColor];
+        });
+      } finally {
+        state.run.scores = original;
+      }
+    });
+    assert.deepEqual(colorsBySplit.map(([split]) => split), [2, 3, 4, 5, 6]);
+    assert.equal(new Set(colorsBySplit.map(([, color]) => color)).size, 5);
+
     assert.deepEqual(await frame.evaluate(() => ({
       music: bgmTracks.length,
       resultSounds: Object.keys(resultCues).length,

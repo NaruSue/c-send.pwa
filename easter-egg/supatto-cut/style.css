@@ -30,7 +30,7 @@ button:disabled { opacity: .45; cursor: default; }
 #material { margin: 10px 0 1px; color: #ffb880; font-size: 15px; font-weight: 800; }
 h1 { margin: 0; font-size: clamp(26px, 5vw, 46px); line-height: 1.2; font-weight: 900; letter-spacing: -.055em; }
 .stage { position: relative; isolation: isolate; background: #eee4cc; margin: 0 12px; border-radius: 17px; overflow: hidden; min-height: 200px; }
-.stage::before { position: absolute; content: ""; inset: 0; background-color: #f0e6d0; background-image: radial-gradient(#b5a28477 1px, transparent 1px), radial-gradient(ellipse at center, #fff9e5, transparent 80%); background-size: 17px 17px, 100% 100%; box-shadow: inset 0 0 45px #ae946a38; z-index: -1; }
+.stage::before { position: absolute; content: ""; inset: 0; background-color: var(--board-color, #f0e6d0); background-image: radial-gradient(#b5a28477 1px, transparent 1px), radial-gradient(ellipse at center, var(--board-light, #fff9e5), transparent 80%); background-size: 17px 17px, 100% 100%; box-shadow: inset 0 0 45px #ae946a38; z-index: -1; }
 canvas { width: 100%; aspect-ratio: 740 / 445; min-height: 200px; height: auto; display: block; touch-action: none; cursor: crosshair; }
 .piece-values { pointer-events: none; position: absolute; inset: 0; }
 .piece-values span { position: absolute; transform: translate(-50%, -50%); border-radius: 40px; color: white; background: #1d342c; padding: 5px 10px; font-weight: 900; font-size: clamp(12px, 2.4vw, 19px); font-variant-numeric: tabular-nums; border: 1px solid #fbf1d3b0; box-shadow: 0 2px 10px #1d342c35; white-space: nowrap; }
@@ -111,3 +111,10 @@ canvas { width: 100%; aspect-ratio: 740 / 445; min-height: 200px; height: auto; 
 #share-status:empty { display: none; }
 #share-status { padding: 0 14px 10px; margin: 0; color: #ffb880; font-size: 13px; }
 .arena-foot .actions { flex-wrap: wrap; justify-content: flex-end; }
+
+/* The board and prompt both change when the required number of pieces changes. */
+.arena[data-split="3"] { --board-color: #b7e4d2; --board-light: #e3f7e9; --split-color: #82e3be; }
+.arena[data-split="4"] { --board-color: #b8d8f1; --board-light: #e7f1ff; --split-color: #9cd5ff; }
+.arena[data-split="5"] { --board-color: #d9c4ef; --board-light: #f3e9ff; --split-color: #d9baff; }
+.arena[data-split="6"] { --board-color: #f1bfac; --board-light: #ffe5d8; --split-color: #ffb5a0; }
+.arena[data-split] #prompt { color: var(--split-color, inherit); }
