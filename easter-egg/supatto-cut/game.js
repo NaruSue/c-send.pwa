@@ -6,7 +6,7 @@ board.height = HEIGHT;
 const ui = Object.fromEntries([
   'round', 'progress', 'material', 'prompt', 'feedback', 'undo', 'next', 'pieces',
   'levels', 'start-panel', 'start', 'timer', 'clock', 'total', 'correct', 'misses',
-  'effects-toggle', 'music-toggle', 'history', 'history-empty', 'history-table', 'share', 'share-status',
+  'effects-toggle', 'music-toggle', 'history', 'history-empty', 'history-table', 'share', 'copy-share', 'share-status',
 ].map(id => [id, document.getElementById(id)]));
 
 const SET_SIZE = 10;
@@ -839,6 +839,7 @@ ui['music-toggle'].addEventListener('click', () => {
   updateAudioButtons();
 });
 ui.share.addEventListener('click', shareResultImage);
+ui['copy-share'].addEventListener('click', copyRecordShare);
 ui.next.addEventListener('click', () => {
   void gameAudio.unlock();
   if (state.run.phase === 'over' || state.run.phase === 'complete') {

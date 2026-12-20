@@ -193,6 +193,21 @@ async function main() {
     assert.deepEqual(await runForScore(100), { highScore: true, phase: 'over', persisted: true });
     await game.getByRole('button', { name: '自己ベストを共有' }).waitFor({ state: 'visible' });
 
+    await frame.evaluate(() => {
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: text => { window.copiedResult = text; return Promise.resolve(); },
+      } });
+    });
+    await game.getByRole('button', { name: '自己ベストを共有' }).click();
+    const invitation = await frame.evaluate(() => ({ file: window.sharedResult.files[0].name, text: window.sharedResult.text }));
+    assert.equal(invitation.file, 'supatto-high-score.png');
+    assert.match(invitation.text, /自己ベスト 100点/);
+    assert.match(invitation.text, /c-sendのロゴをすばやく５回タップ／クリック/);
+    assert.match(invitation.text, /https:\/\/narusue\.github\.io\/c-send\.pwa\/$/);
+    await game.getByRole('button', { name: '紹介文とリンクをコピー' }).click();
+    assert.equal(await frame.evaluate(() => window.copiedResult), invitation.text);
+
     await game.locator('#board').press('Escape');
     await page.locator('#supattoGameLayer').waitFor({ state: 'detached' });
     assert.equal(await logo.evaluate(el => document.activeElement === el), true);

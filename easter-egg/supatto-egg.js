@@ -62,7 +62,7 @@
     close.addEventListener('click', () => layer.close());
     const frame = document.createElement('iframe');
     frame.title = 'スパッとカット！';
-    frame.allow = 'web-share';
+    frame.allow = 'web-share; clipboard-write';
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads');
     frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
     const controller = new AbortController();
@@ -83,7 +83,7 @@
     document.body.append(layer);
     layer.showModal();
     close.focus();
-    frame.src = 'easter-egg/supatto-cut/index.html?v=5';
+    frame.src = 'easter-egg/supatto-cut/index.html?v=6';
   }
 
   logo.addEventListener('click', event => {

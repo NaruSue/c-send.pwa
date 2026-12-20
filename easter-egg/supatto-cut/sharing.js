@@ -3,6 +3,7 @@ let pendingShare = null;
 function clearResultShare() {
   pendingShare = null;
   ui.share.hidden = true;
+  ui['copy-share'].hidden = true;
   ui['share-status'].textContent = '';
 }
 
@@ -14,19 +15,21 @@ function resultImage(outcome, record) {
   const stage = isMasterRound() ? '最上級' : levels[state.level].name;
   const rate = outcome.timeout ? '時間切れ' : outcome.rate.toFixed(1) + '％';
   ctx.fillStyle = '#162d27';
-  ctx.fillRect(0, 0, 900, 640);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#ffaa69';
   ctx.font = '800 26px system-ui, sans-serif';
   ctx.fillText('スパッとカット！', 36, 53);
   ctx.fillStyle = '#f7f1df';
   ctx.font = '800 32px system-ui, sans-serif';
-  ctx.fillText(state.item.name + ' · ' + state.count + '等分', 36, 105, 814);
+  ctx.fillText(record ? '自己ベスト更新！' : state.item.name + ' · ' + state.count + '等分', 36, 105, 555);
   ctx.font = '700 19px system-ui, sans-serif';
-  ctx.fillText(stage + '　第' + (state.index + 1) + '問', 36, 137);
+  ctx.fillText(record
+    ? stage + '　クリア ' + record.cleared + ' / ' + record.attempted + '問'
+    : stage + '　第' + (state.index + 1) + '問', 36, 137);
   ctx.textAlign = 'right';
   ctx.font = '900 36px system-ui, sans-serif';
   ctx.fillStyle = '#ffaa69';
-  ctx.fillText(rate, 864, 134);
+  ctx.fillText(record ? record.points.toLocaleString('ja-JP') + '点' : rate, 864, record ? 106 : 134);
   ctx.textAlign = 'left';
 
   const scale = 828 / WIDTH;
@@ -66,7 +69,7 @@ function resultImage(outcome, record) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffaa69';
     ctx.font = '800 22px system-ui, sans-serif';
-    ctx.fillText('自己ベスト ' + record.points.toLocaleString('ja-JP') + '点　クリア ' + record.cleared + ' / ' + record.attempted + '問', 450, 682, 828);
+    ctx.fillText(state.item.name + ' · ' + state.count + '等分', 450, 682, 828);
   }
   return canvas;
 }
@@ -76,30 +79,42 @@ function prepareResultShare(outcome) {
   const record = state.run.highScore ? resultEntry(state.run) : null;
   if (state.level < 2 && !record) return;
 
-  const result = resultImage(outcome, record);
-  const token = {};
-  pendingShare = token;
+  const title = 'スパッとカット！';
+  const text = record
+    ? 'スパッとカット！で自己ベスト ' + record.points.toLocaleString('ja-JP') + '点 · クリア ' + record.cleared + ' / ' + record.attempted + '問'
+      + '\nc-sendのロゴをすばやく５回タップ／クリックすると遊べます。\nhttps://narusue.github.io/c-send.pwa/'
+    : (isMasterRound() ? '最上級' : levels[state.level].name) + ' · ' + state.item.name + ' ' + state.count + '等分';
+  const share = { title, text, file: null };
+  pendingShare = share;
+  ui['copy-share'].hidden = !record;
   try {
-    result.toBlob(blob => {
-      if (pendingShare !== token) return;
+    resultImage(outcome, record).toBlob(blob => {
+      if (pendingShare !== share) return;
       if (!blob) {
         ui['share-status'].textContent = '画像を作成できませんでした。';
         return;
       }
       const filename = record ? 'supatto-high-score.png' : 'supatto-result.png';
-      const file = new File([blob], filename, { type: 'image/png' });
-      const title = 'スパッとカット！';
-      const text = record
-        ? '自己ベスト ' + record.points.toLocaleString('ja-JP') + '点 · クリア ' + record.cleared + ' / ' + record.attempted + '問'
-        : (isMasterRound() ? '最上級' : levels[state.level].name) + ' · ' + state.item.name + ' ' + state.count + '等分';
+      share.file = new File([blob], filename, { type: 'image/png' });
       ui.share.textContent = record ? '自己ベストを共有' : '画像を共有';
-      pendingShare = { file, title, text };
       ui.share.hidden = false;
     }, 'image/png');
   } catch {
     ui['share-status'].textContent = '画像を作成できませんでした。';
   }
 }
+
+async function copyRecordShare() {
+  const share = pendingShare;
+  if (!share || ui['copy-share'].hidden) return;
+  try {
+    await navigator.clipboard.writeText(share.text);
+    if (pendingShare === share) ui['share-status'].textContent = '案内文とリンクをコピーしました。';
+  } catch {
+    if (pendingShare === share) ui['share-status'].textContent = share.text;
+  }
+}
+
 
 function saveResultImage(file) {
   const url = URL.createObjectURL(file);
