@@ -7,10 +7,11 @@
     "test": "tests"
   },
   "devDependencies": {
-    "playwright": "1.65.0"
+    "playwright": "1.65.0",
+    "qrcode-generator": "^2.0.4"
   },
   "scripts": {
-    "test": "node tests/desktop-bridge.test.cjs && node tests/hidden-sync-items.check.cjs && node tests/pwa-supatto-egg.test.cjs"
+    "test": "node tests/desktop-bridge.test.cjs && node tests/hidden-sync-items.check.cjs && node tests/pwa-supatto-egg.test.cjs && node tests/invite-menu.test.cjs"
   },
   "keywords": [],
   "author": "",

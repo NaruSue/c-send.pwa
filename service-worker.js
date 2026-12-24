@@ -44,6 +44,7 @@ const SHELL = [
   "./apple-touch-icon-v0.1.57.png",
   "./connections.json",
   "./news.json",
+  "./invite-qr.svg",
   "./version.js"
 ].map(path => new URL(path, self.registration.scope).href);
 
